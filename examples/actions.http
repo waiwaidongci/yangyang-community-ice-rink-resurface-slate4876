@@ -124,3 +124,68 @@ Content-Type: application/json
   "max_travel": 400,
   "group_size": 14
 }
+
+###
+
+# 5. Duty-desk stop-class verification sheet. Expected HTTP 200
+POST {{base}}/v1/actions/open-makeup-verification-form
+Content-Type: application/json
+
+{
+  "form_id": "stop-class-1",
+  "opened_at": 1796848000,
+  "case": {
+    "case_id": "case-1",
+    "lesson_id": "lesson-1",
+    "lesson_length": 1200,
+    "call_cap": 3,
+    "statements": [
+      {"statement_id": "gate", "kind": "gate_slip", "start_at": 0, "end_at": 120},
+      {"statement_id": "ice-a", "kind": "ice_slip", "start_at": 120, "end_at": 240},
+      {"statement_id": "ice-b", "kind": "ice_slip", "start_at": 240, "end_at": 360},
+      {"statement_id": "diag", "kind": "diagnosis", "start_at": 360, "end_at": 480}
+    ],
+    "scenes": [
+      {"scene_id": "two", "factual_statements": ["gate"], "occurrences": 7},
+      {"scene_id": "four", "factual_statements": ["gate", "ice-a"], "occurrences": 1},
+      {"scene_id": "six", "factual_statements": ["gate", "ice-a", "ice-b"], "occurrences": 1},
+      {"scene_id": "eight", "factual_statements": ["gate", "ice-a", "ice-b", "diag"], "occurrences": 1}
+    ]
+  }
+}
+
+###
+
+# 6. Dial the first yes/no question; the call consumes one slot. Expected HTTP 200
+POST {{base}}/v1/actions/dial-verification-call
+Content-Type: application/json
+
+{"form_id": "stop-class-1", "dialed_at": 1796848060}
+
+###
+
+# 7. Record the callback; a retry with the same answer stays idempotent. Expected HTTP 200
+POST {{base}}/v1/actions/receive-verification-callback
+Content-Type: application/json
+
+{"form_id": "stop-class-1", "call_no": 1, "answer": false, "answered_at": 1796848120}
+
+###
+
+# 8. Minimum calls under another cap or question set; blind caps are flagged. Expected HTTP 200
+POST {{base}}/v1/actions/analyze-verification-calls
+Content-Type: application/json
+
+{"form_id": "stop-class-1", "call_cap": 2}
+
+###
+
+# 9. Front-desk total budget against the coaches' per-lesson cap. Expected HTTP 200
+POST {{base}}/v1/actions/plan-makeup-call-budget
+Content-Type: application/json
+
+{
+  "total_budget": 16,
+  "per_lesson_cap": 2,
+  "lessons": [{"form_id": "stop-class-1"}]
+}

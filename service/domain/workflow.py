@@ -1,5 +1,5 @@
 """Connect measured operation evidence to incident reports and live decisions."""
-from . import diagnostics, dispatches, inventory, observations
+from . import diagnostics, dispatches, inventory, lesson_verification, observations
 from . import rink_alternatives as rules
 
 
@@ -8,6 +8,7 @@ def configure(db):
     observations.configure(db)
     diagnostics.configure(db)
     dispatches.configure(db)
+    lesson_verification.configure(db)
 
 
 def stage(db, data):
@@ -41,7 +42,16 @@ ACTIONS = {
     "inspect-recommendation": dispatches.inspect,
     "inspect-release": dispatches.receipt_detail,
     "list-releases": dispatches.release_history,
+    **lesson_verification.ACTIONS,
     **getattr(rules, "ACTIONS", {}),
 }
 
-REPLAY_ACTIONS = set()
+# Verification dials and callbacks are naturally idempotent (an outstanding call
+# blocks a second dial; a repeated callback returns the recorded answer), so an
+# operator retrying a request gets the original receipt instead of a side effect.
+REPLAY_ACTIONS = {
+    "dial-verification-call",
+    "receive-verification-callback",
+    "close-makeup-verification-form",
+    "correct-verification-case",
+}
